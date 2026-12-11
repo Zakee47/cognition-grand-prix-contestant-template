@@ -1,19 +1,72 @@
-# Cognition Grand Prix contestant starter
+<h1 align="center">Cognition Grand Prix · Contestant Starter</h1>
 
-This is the starter kit for building and submitting a Cognition Grand Prix driver.
-It includes example drivers, training code, and a toy track for local tests.
-Train with the garage dataset, then try your driver on an official circuit in portal practice.
+<p align="center">
+  <b>Train a driver. Run a local lap. Submit your policy.</b><br/>
+  <sub>A Python starter kit for developing and validating a Cognition Grand Prix entry.</sub>
+</p>
+
+<p align="center">
+  <img alt="Local runtime: Python 3.10+" src="https://img.shields.io/badge/local-Python%203.10%2B-376d9c?style=flat-square&amp;logo=python&amp;logoColor=white"/>
+  <img alt="Baseline: NumPy" src="https://img.shields.io/badge/baseline-NumPy-167875?style=flat-square&amp;logo=numpy&amp;logoColor=white"/>
+  <img alt="Official runtime: PyTorch 2.6.0" src="https://img.shields.io/badge/official-PyTorch%202.6.0-c34126?style=flat-square&amp;logo=pytorch&amp;logoColor=white"/>
+  <img alt="Official runtime: CUDA 12.4" src="https://img.shields.io/badge/official-CUDA%2012.4-42782a?style=flat-square&amp;logo=nvidia&amp;logoColor=white"/>
+</p>
+
+<p align="center">
+  <img src="docs/assets/toy-lap.gif" alt="The local toy driver completes a lap, with its RGB camera view next to an overhead position marker and lap progress" width="816"/><br/>
+  <sub>Sped-up recording of a local toy lap with a telemetry overlay. Not footage from an official circuit.</sub>
+</p>
+
+<p align="center">
+  <a href="#the-pipeline-at-a-glance">Pipeline</a> ·
+  <a href="#demo">Demo</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#what-to-submit">Submission</a> ·
+  <a href="#find-the-right-guide">Guides</a>
+</p>
+
+---
+
+## The problem
+
+A Cognition Grand Prix driver has to turn camera frames, speed, and race observations into steering and target speed within the worker's action deadline. This starter provides example drivers, training code, a toy simulator for checking that weights load and a policy can finish a lap, and the entry point the official worker imports. A completed toy lap checks the local workflow, not whether a policy is ready to race.
+
+## The pipeline at a glance
+
+```mermaid
+flowchart LR
+    T["Train a policy"] --> W["Save a checkpoint"]
+    W --> L["Reload and run<br/>a local toy lap"]
+    W --> P["Pin source and weights"]
+    P --> D["Official worker<br/>driver:Drive"]
+    O["RGB frame, speed<br/>and race observations"] --> D
+    D --> A["Steering and target speed<br/>optional pit commands"]
+
+    classDef artifact fill:#d9faf1,stroke:#167875,color:#0c2425
+    classDef worker fill:#15263b,stroke:#427398,color:#edf5ff
+    class W,P artifact
+    class D worker
+```
+
+| Stage | Where to look | What it does |
+| --- | --- | --- |
+| **Train** | [Toy trainer](participants/train.py) · [Training guide](TRAINING.md) | Fit toy weights from scripted steering demonstrations, or follow the guide to train a driver for the Grand Prix. |
+| **Check locally** | [Toy model](participants/model.py) · [Simulator adapter](participants/sim_adapter.py) · [Lap runner](participants/practice.py) | Reload toy weights, drive the circular track, and report whether the lap completed. |
+| **Package** | [Submission guide](SUBMISSION.md) · [CPU loading example](participants/cpu_safe_loading_example.py) | Pin source and weights separately and load model files from the local weights directory. |
+| **Drive** | [Worker entry point](driver.py) · [Default policy loader](participants/worker_policy.py) | Expose `driver:Drive` to the official worker and load one supported checkpoint. |
+
+## Demo
+
+<p align="center">
+  <img src="docs/assets/toy-camera.png" alt="Toy simulator camera frame showing a dark curved road with a yellow center stripe, white edges, and green surroundings" width="480"/><br/>
+  <sub>A frame from the lap above: the toy model's 96 × 64 RGB input, enlarged without smoothing.</sub>
+</p>
 
 ## Quick start
 
-1. **Get the data.** Sign in to the [team garage](https://cognition-grand-prix.vercel.app/garage) and follow the [dataset download and verification steps](driving-dataset-card.md#download-and-verify).
-2. **Run the [local toy smoke test](#local-toy-smoke-test).** It checks that the starter works on your machine.
-3. **Train a driver.** [Fit the NumPy baseline](TRAINING.md#train-for-grand-prix-v1) on your own CPU, or build your own model. Teams arrange their own compute, local or cloud. The event does not provide training GPUs.
-4. **Submit and practice.** [Submit your source and weights](#what-to-submit) in the garage, then use [portal practice](PRACTICE.md#portal-practice) to check the driver you submitted.
-
 <a name="start-here"></a>
 
-## Local toy smoke test
+### Local toy smoke test
 
 Use Python 3.10 or newer. From the root of this repository:
 
@@ -28,16 +81,17 @@ The smoke test trains a model, saves and reloads its weights, and drives one lap
 Look for `"valid": true` and `"reason": "completed"`. The test needs no dataset,
 cloud account, or model download.
 
-To save toy weights for [another local run](PRACTICE.md#train-and-test-on-the-starter-track):
+To keep the checkpoint and replay the lap separately:
 
 ```sh
 python -m participants.train --output toy.weights.json
+python -m participants.practice --weights toy.weights.json
 ```
 
 Toy weights are for the toy track only. This kit does not include the official
 simulator, circuit assets, or race operations files.
 
-## Local practice simulator
+### Local practice simulator
 
 The [standalone simulator](https://github.com/Zakee47/cognition-grand-prix-sim)
 lets you drive a practice lap on Spielberg (Austrian), Silverstone (British),
@@ -52,6 +106,9 @@ gp-sim lap --track spielberg --policy . --weights-dir "$WEIGHTS_DIR"
 See the simulator README for instructions to train a compatible Rookie checkpoint.
 Local public-circuit laps are practice only. Pinned submissions are officially
 validated only on the [portal](https://cognition-grand-prix.vercel.app/garage).
+
+To prepare a race driver, start with the [training guide](TRAINING.md#train-for-grand-prix-v1).
+Teams arrange their own training compute, local or cloud; the event does not provide training GPUs.
 
 ## Hardware and runtime
 
@@ -91,9 +148,3 @@ locks when qualifying starts. Qualifying determines the starting grid.
 - [Distillation](DISTILLATION.md): train a smaller model from a larger one.
 - [Submission](SUBMISSION.md): check the driver interface and package your files.
 - [Practice](PRACTICE.md): run in the portal or test on the toy track. See the [toy practice rules](RULES.md) for what counts as a valid local lap.
-
-## Where to edit
-
-- [`driver.py`](driver.py) exposes the official driver. The default implementation in [`participants/worker_policy.py`](participants/worker_policy.py) loads weights from the directory supplied by the runner. See the [CPU loading example](participants/cpu_safe_loading_example.py) to load local weights without downloads.
-- [`participants/model.py`](participants/model.py) and [`participants/train.py`](participants/train.py) implement the toy model and train it on steering demonstrations. You can replace the model and its factory while keeping the local practice interface.
-- [`participants/config.py`](participants/config.py) sets the toy camera, speed, timestep, and lap limit. [`participants/sim_adapter.py`](participants/sim_adapter.py) handles reset, observation, and step; its teacher is only for training.
