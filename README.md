@@ -1,4 +1,11 @@
-# Cognition Grand Prix contestant starter
+<h1 align="center">Cognition Grand Prix Contestant Starter</h1>
+
+<p align="center">
+  <b>Train a driver. Run it locally. Submit the exact version you practiced with.</b><br>
+  <sub>Example policies · toy practice track · official worker contract</sub>
+</p>
+
+![The actual local toy camera during a smoke-test lap](docs/readme/overview.jpg)
 
 This is the starter kit for building and submitting a Cognition Grand Prix driver.
 It includes example drivers, training code, and a toy track for local tests.
@@ -14,6 +21,10 @@ Train with the garage dataset, then try your driver on an official circuit in po
 <a name="start-here"></a>
 
 ## Local toy smoke test
+
+![Onboard RGB captured from the toy simulator while the trained example driver completes a lap](docs/readme/demo.gif)
+
+The toy lap runs without cloud accounts, downloads, or race hardware. It checks your local training and inference loop, not official race performance.
 
 Use Python 3.10 or newer. From the root of this repository:
 
